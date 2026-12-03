@@ -21,7 +21,27 @@
 ## 本地使用
 
 ```bash
-git add algo/0002-add-two-numbers.md
+# 1. 写新题解
+cp templates/problem.md algo/0002-add-two-numbers.md
+
+# 2. 重新生成索引
+python3 scripts/build_index.py
+
+# 3. 自检（字段、章节、代码块、本地链接）
+python3 scripts/check_notes.py
+
+# 4. 提交
+git add -A
 git commit -m "add: 0002 两数相加"
 git push
 ```
+
+## 脚本与 CI
+
+| 命令 | 作用 |
+|---|---|
+| `python3 scripts/build_index.py` | 扫描 `algo/*.md` 元信息，重写 `algo/README.md` 的索引表 |
+| `python3 scripts/build_index.py --check` | 只检查索引是否最新（不一致时退出码 1） |
+| `python3 scripts/check_notes.py` | 检查必填字段、`## 思路`/`## 代码` 章节、代码块、本地链接 |
+
+每次 push 或 PR，GitHub Actions 会跑这两项检查；索引忘了更新或题解缺字段，CI 会直接标红。

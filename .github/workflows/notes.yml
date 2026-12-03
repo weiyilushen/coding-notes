@@ -1,0 +1,21 @@
+name: notes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 检查题解完整性
+        run: python3 scripts/check_notes.py
+
+      - name: 检查索引是否最新
+        run: python3 scripts/build_index.py --check
