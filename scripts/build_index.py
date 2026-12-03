@@ -27,14 +27,16 @@ FIELD_RE = {
     key: re.compile(rf"^[-*]\s*{cn}\s*[：:]\s*(.+?)\s*$")
     for cn, key in FIELDS.items()
 }
-NAME_RE = re.compile(r"^(\d{4})-(.+)\.md$")
+# 文件名不强制：编号可以从文件名（0001-two-sum、1_two_sum）或一级标题（# 0001. 两数之和）里取
+NAME_RE = re.compile(r"^(\d{1,4})[-_. ]")
+HEADING_RE = re.compile(r"^#\s+(\d{1,4})[.、\s]")
 
 
 def parse_problem(path: Path) -> dict:
     text = path.read_text(encoding="utf-8")
     title_match = re.search(r"^#\s+(.+)$", text, re.M)
     title = title_match.group(1).strip() if title_match else path.stem
-    title = re.sub(r"^\d{4}\.\s*", "", title)
+    title = re.sub(r"^\d{1,4}[.、]\s*", "", title)
 
     info = {"url": "", "difficulty": "", "topic": "", "date": ""}
     for line in text.splitlines():
@@ -52,14 +54,22 @@ def collect() -> list[dict]:
     for path in sorted(ALGO.glob("*.md")):
         if path.name == "README.md":
             continue
+        item = parse_problem(path)
+        # 编号优先级：文件名 > 一级标题 > 留空（按文件名排序）
         m = NAME_RE.match(path.name)
         if not m:
-            print(f"warning: 跳过不符合 0001-xxx.md 命名的文件：{path.name}", file=sys.stderr)
-            continue
-        item = parse_problem(path)
-        item["number"] = m.group(1)
+            text = path.read_text(encoding="utf-8")
+            h = HEADING_RE.match(text)
+            m = h
+        item["number"] = m.group(1) if m else ""
         items.append(item)
-    return sorted(items, key=lambda x: x["number"])
+
+    def sort_key(item: dict):
+        if item["number"]:
+            return (0, int(item["number"]), item["file"])
+        return (1, 0, item["file"].lower())
+
+    return sorted(items, key=sort_key)
 
 
 def esc(text: str) -> str:
@@ -74,8 +84,9 @@ def render(items: list[dict]) -> str:
     ]
     for it in items:
         title = esc(it["title"]) or "（未命名）"
+        number = it["number"] or "—"
         lines.append(
-            f"| {it['number']} | [{title}]({it['file']}) "
+            f"| {number} | [{title}]({it['file']}) "
             f"| {esc(it['topic'])} | {esc(it['difficulty'])} | {esc(it['date'])} |"
         )
     if not items:
